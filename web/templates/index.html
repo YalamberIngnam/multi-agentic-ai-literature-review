@@ -51,7 +51,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center space-x-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-          <i data-lucide="atom" class="w-6 h-6 text-white animate-spin-slow"></i>
+          <i data-lucide="atom" class="w-6 h-6 text-white"></i>
         </div>
         <div>
           <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent">
@@ -85,7 +85,7 @@
 
         <!-- Live Agent Telemetry & API Inspector Toggle Button -->
         <button onclick="toggleTelemetryDrawer()" id="telemetry-toggle-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-950/90 to-indigo-950/90 hover:from-cyan-900 hover:to-indigo-900 border border-cyan-700/60 text-cyan-300 text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-cyan-950/50">
-          <i data-lucide="activity" class="w-4 h-4 text-cyan-400 animate-pulse"></i>
+          <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i>
           <span class="hidden md:inline">API & Prompt Inspector</span>
           <span id="api-call-badge" class="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-mono">0</span>
         </button>
@@ -355,7 +355,7 @@
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col h-[460px]">
           <div class="flex items-center justify-between pb-3 border-b border-slate-800 text-xs text-slate-400 font-mono">
             <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 ring-2 ring-cyan-400/30"></span>
               <span class="font-bold text-slate-200 uppercase">Live Multi-Agent Event Stream</span>
             </div>
             <span id="log-count" class="text-slate-500">0 events</span>
@@ -404,7 +404,7 @@
           <!-- Explorer Results Container -->
           <div id="domain-explorer-results" class="space-y-6">
             <div class="text-center py-12 text-slate-500">
-              <i data-lucide="compass" class="w-10 h-10 mx-auto text-indigo-400 mb-2 animate-pulse"></i>
+              <i data-lucide="compass" class="w-10 h-10 mx-auto text-indigo-400 mb-2"></i>
               <p class="text-sm text-slate-400">Enter any scientific domain above to generate a full sub-domain tree and frontier breakdown.</p>
             </div>
           </div>
@@ -453,7 +453,7 @@
           <!-- Dynamic Matrix Container -->
           <div id="sector-matrix-results" class="space-y-6">
             <div class="text-center py-12 text-slate-500">
-              <i data-lucide="table-2" class="w-10 h-10 mx-auto text-teal-400 mb-2 animate-pulse"></i>
+              <i data-lucide="table-2" class="w-10 h-10 mx-auto text-teal-400 mb-2"></i>
               <p class="text-sm text-slate-400">Run a domain extraction or launch research to view the complete Sector & Dataset Methodology Matrix.</p>
             </div>
           </div>
@@ -608,7 +608,7 @@
   <div id="telemetry-backdrop" onclick="toggleTelemetryDrawer(false)"></div>
   <button id="floating-telemetry-btn" onclick="toggleTelemetryDrawer(true)" title="Open Agent & Prompt Inspector"
           class="hidden sm:flex items-center gap-1.5 py-3 px-2 rounded-l-xl bg-gradient-to-b from-cyan-950 to-indigo-950 hover:from-cyan-900 hover:to-indigo-900 border-l border-t border-b border-cyan-500/50 text-cyan-300 text-[11px] font-bold shadow-2xl transition group">
-    <i data-lucide="activity" class="w-3.5 h-3.5 text-cyan-400 animate-pulse"></i>
+    <i data-lucide="activity" class="w-3.5 h-3.5 text-cyan-400"></i>
     <span>Inspector</span>
     <span id="floating-trace-count" class="px-1 py-0.2 rounded-full bg-cyan-500/20 text-[10px] text-cyan-300 font-mono">0</span>
   </button>
