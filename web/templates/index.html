@@ -17,6 +17,32 @@
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="/static/css/style.css">
+
+  <!-- Apply saved or OS reduced-motion preference before initial paint -->
+  <script>
+    (function () {
+      var prefersReduced = false;
+      try {
+        prefersReduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (e) {
+        prefersReduced = false;
+      }
+      try {
+        var stored = window.localStorage.getItem('ai_coscientist_reduced_motion');
+        if (stored === 'true') {
+          document.documentElement.classList.add('reduce-motion');
+        } else if (stored === 'false') {
+          document.documentElement.classList.add('allow-motion');
+        } else if (prefersReduced) {
+          document.documentElement.classList.add('reduce-motion');
+        }
+      } catch (e) {
+        if (prefersReduced) {
+          document.documentElement.classList.add('reduce-motion');
+        }
+      }
+    })();
+  </script>
   
   <script>
     tailwind.config = {
@@ -88,6 +114,14 @@
           <i data-lucide="activity" class="w-4 h-4 text-cyan-400 animate-pulse"></i>
           <span class="hidden md:inline">API & Prompt Inspector</span>
           <span id="api-call-badge" class="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-mono">0</span>
+        </button>
+
+        <!-- Motion / Animation Pause Toggle Button -->
+        <button type="button" id="motion-toggle-btn" onclick="toggleReducedMotion()" aria-pressed="false" title="Pause or resume animations" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-300 hover:text-white text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          <span id="motion-toggle-icon-wrap" class="inline-flex items-center" aria-hidden="true">
+            <i data-lucide="pause-circle" class="w-4 h-4 text-cyan-400"></i>
+          </span>
+          <span id="motion-toggle-label" class="sr-only sm:not-sr-only">Pause Motion</span>
         </button>
 
         <!-- Model Settings Button -->
