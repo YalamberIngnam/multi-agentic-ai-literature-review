@@ -2215,21 +2215,31 @@ let lastMousePos = { x: 0, y: 0 };
 let graphAnimFrame = null;
 let graphCanvasInitialized = false;
 
+function resizeGraphCanvas() {
+  const canvas = document.getElementById('knowledge-graph-canvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+}
+
 function initKnowledgeGraphCanvas() {
   if (graphCanvasInitialized) return;
   const canvas = document.getElementById('knowledge-graph-canvas');
   if (!canvas) return;
 
   const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+    resizeGraphCanvas();
+    requestGraphRedraw();
   };
   window.addEventListener('resize', resize);
-  resize();
+  resizeGraphCanvas();
 
   canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -2250,6 +2260,7 @@ function initKnowledgeGraphCanvas() {
       isDraggingCanvas = true;
       lastMousePos = { x: e.clientX, y: e.clientY };
     }
+    requestGraphRedraw();
   });
 
   canvas.addEventListener('mousemove', (e) => {
@@ -2260,18 +2271,32 @@ function initKnowledgeGraphCanvas() {
     if (isDraggingNode && dragNode) {
       dragNode.x = mouseX;
       dragNode.y = mouseY;
+      requestGraphRedraw();
     } else if (isDraggingCanvas) {
       const dx = e.clientX - lastMousePos.x;
       const dy = e.clientY - lastMousePos.y;
       graphCamera.x += dx;
       graphCamera.y += dy;
       lastMousePos = { x: e.clientX, y: e.clientY };
+      requestGraphRedraw();
     } else {
-      hoveredGraphNode = graphData.nodes.find(n => {
+      const nextHovered = graphData.nodes.find(n => {
         const dist = Math.hypot(n.x - mouseX, n.y - mouseY);
         return dist <= (n.radius || 15);
-      });
-      canvas.style.cursor = hoveredGraphNode ? 'pointer' : 'grab';
+      }) || null;
+      if (nextHovered !== hoveredGraphNode) {
+        hoveredGraphNode = nextHovered;
+        canvas.style.cursor = hoveredGraphNode ? 'pointer' : 'grab';
+        requestGraphRedraw();
+      }
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    if (hoveredGraphNode !== null) {
+      hoveredGraphNode = null;
+      canvas.style.cursor = 'grab';
+      requestGraphRedraw();
     }
   });
 
@@ -2286,6 +2311,7 @@ function initKnowledgeGraphCanvas() {
     const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
     const newZoom = Math.min(Math.max(graphCamera.zoom * zoomFactor, 0.3), 3.0);
     graphCamera.zoom = newZoom;
+    requestGraphRedraw();
   });
 
   graphCanvasInitialized = true;
@@ -2293,6 +2319,7 @@ function initKnowledgeGraphCanvas() {
 
 async function fetchAndRenderKnowledgeGraph() {
   initKnowledgeGraphCanvas();
+  resizeGraphCanvas();
   const overlay = document.getElementById('graph-loading-overlay');
   if (overlay) overlay.classList.remove('hidden');
 
@@ -2469,114 +2496,132 @@ function layoutGraphNodes() {
   });
 }
 
-function startGraphRenderLoop() {
-  if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
-
+function drawKnowledgeGraphFrame() {
   const canvas = document.getElementById('knowledge-graph-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  function render() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    ctx.clearRect(0, 0, width, height);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
 
-    ctx.save();
-    ctx.translate(graphCamera.x, graphCamera.y);
-    ctx.scale(graphCamera.zoom, graphCamera.zoom);
+  ctx.clearRect(0, 0, width, height);
 
-    const nodeMap = {};
-    graphData.nodes.forEach(n => { nodeMap[n.id] = n; });
+  ctx.save();
+  ctx.translate(graphCamera.x, graphCamera.y);
+  ctx.scale(graphCamera.zoom, graphCamera.zoom);
 
-    graphData.links.forEach(link => {
-      const src = nodeMap[link.source];
-      const tgt = nodeMap[link.target];
-      if (!src || !tgt) return;
+  const nodeMap = {};
+  graphData.nodes.forEach(n => { nodeMap[n.id] = n; });
 
+  graphData.links.forEach(link => {
+    const src = nodeMap[link.source];
+    const tgt = nodeMap[link.target];
+    if (!src || !tgt) return;
+
+    ctx.beginPath();
+    ctx.moveTo(src.x, src.y);
+    ctx.lineTo(tgt.x, tgt.y);
+
+    let strokeColor = 'rgba(51, 65, 85, 0.35)';
+    let lineWidth = 1;
+
+    if (src.type === 'goal' || tgt.type === 'goal') {
+      strokeColor = 'rgba(6, 182, 212, 0.4)';
+      lineWidth = 2;
+    } else if (tgt.type === 'champion' || src.type === 'champion') {
+      strokeColor = 'rgba(16, 185, 129, 0.6)';
+      lineWidth = 2.5;
+    } else if (tgt.type === 'hypothesis' || src.type === 'hypothesis') {
+      strokeColor = 'rgba(168, 85, 247, 0.35)';
+      lineWidth = 1.5;
+    }
+
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  });
+
+  graphData.nodes.forEach(n => {
+    const isSelected = selectedGraphNode && selectedGraphNode.id === n.id;
+    const isHovered = hoveredGraphNode && hoveredGraphNode.id === n.id;
+
+    let fillColor = '#0284c7';
+    let strokeColor = '#38bdf8';
+
+    if (n.type === 'goal') {
+      fillColor = '#db2777';
+      strokeColor = '#f472b6';
+    } else if (n.type === 'cluster') {
+      fillColor = '#0891b2';
+      strokeColor = '#22d3ee';
+    } else if (n.type === 'gap') {
+      fillColor = '#e11d48';
+      strokeColor = '#fb7185';
+    } else if (n.type === 'hypothesis') {
+      fillColor = '#9333ea';
+      strokeColor = '#c084fc';
+    } else if (n.type === 'champion') {
+      fillColor = '#059669';
+      strokeColor = '#34d399';
+    }
+
+    if (isSelected || isHovered) {
       ctx.beginPath();
-      ctx.moveTo(src.x, src.y);
-      ctx.lineTo(tgt.x, tgt.y);
-
-      let strokeColor = 'rgba(51, 65, 85, 0.35)';
-      let lineWidth = 1;
-
-      if (src.type === 'goal' || tgt.type === 'goal') {
-        strokeColor = 'rgba(6, 182, 212, 0.4)';
-        lineWidth = 2;
-      } else if (tgt.type === 'champion' || src.type === 'champion') {
-        strokeColor = 'rgba(16, 185, 129, 0.6)';
-        lineWidth = 2.5;
-      } else if (tgt.type === 'hypothesis' || src.type === 'hypothesis') {
-        strokeColor = 'rgba(168, 85, 247, 0.35)';
-        lineWidth = 1.5;
-      }
-
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-    });
-
-    graphData.nodes.forEach(n => {
-      const isSelected = selectedGraphNode && selectedGraphNode.id === n.id;
-      const isHovered = hoveredGraphNode && hoveredGraphNode.id === n.id;
-
-      let fillColor = '#0284c7';
-      let strokeColor = '#38bdf8';
-
-      if (n.type === 'goal') {
-        fillColor = '#db2777';
-        strokeColor = '#f472b6';
-      } else if (n.type === 'cluster') {
-        fillColor = '#0891b2';
-        strokeColor = '#22d3ee';
-      } else if (n.type === 'gap') {
-        fillColor = '#e11d48';
-        strokeColor = '#fb7185';
-      } else if (n.type === 'hypothesis') {
-        fillColor = '#9333ea';
-        strokeColor = '#c084fc';
-      } else if (n.type === 'champion') {
-        fillColor = '#059669';
-        strokeColor = '#34d399';
-      }
-
-      if (isSelected || isHovered) {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.radius + 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(6, 182, 212, 0.35)';
-        ctx.fill();
-      }
-
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-      ctx.fillStyle = fillColor;
+      ctx.arc(n.x, n.y, n.radius + 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.35)';
       ctx.fill();
-      ctx.lineWidth = isSelected ? 3 : 1.5;
-      ctx.strokeStyle = strokeColor;
-      ctx.stroke();
+    }
 
-      if (n.type !== 'paper' || isHovered || isSelected) {
-        ctx.font = isSelected ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        ctx.textAlign = 'center';
-        ctx.fillText(n.label.length > 24 ? n.label.slice(0, 22) + '...' : n.label, n.x, n.y + n.radius + 13);
-      }
-    });
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.lineWidth = isSelected ? 3 : 1.5;
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
 
-    ctx.restore();
-    graphAnimFrame = requestAnimationFrame(render);
+    if (n.type !== 'paper' || isHovered || isSelected) {
+      ctx.font = isSelected ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.label.length > 24 ? n.label.slice(0, 22) + '...' : n.label, n.x, n.y + n.radius + 13);
+    }
+  });
+
+  ctx.restore();
+}
+
+function stopGraphRenderLoop() {
+  if (graphAnimFrame !== null) {
+    cancelAnimationFrame(graphAnimFrame);
+    graphAnimFrame = null;
   }
+}
 
-  render();
+function requestGraphRedraw() {
+  if (graphAnimFrame !== null) return;
+  graphAnimFrame = requestAnimationFrame(() => {
+    graphAnimFrame = null;
+    drawKnowledgeGraphFrame();
+  });
+}
+
+function startGraphRenderLoop() {
+  stopGraphRenderLoop();
+  drawKnowledgeGraphFrame();
 }
 
 function resetGraphZoom() {
   graphCamera = { x: 0, y: 0, zoom: 1 };
   layoutGraphNodes();
+  requestGraphRedraw();
 }
 
 function renderKnowledgeGraph() {
   layoutGraphNodes();
+  requestGraphRedraw();
 }
 
 function inspectGraphNode(node) {
@@ -2638,14 +2683,140 @@ function inspectGraphNode(node) {
   lucide.createIcons();
 }
 
+// -----------------------------------------------------------------------------
+// Reduced Motion & Animation Pause Preference Management
+// -----------------------------------------------------------------------------
+const REDUCED_MOTION_STORAGE_KEY = 'ai_coscientist_reduced_motion';
+let isReducedMotion = false;
+let reducedMotionMemoryOverride = null; // 'true' | 'false' | null
+
+function getStoredMotionPreference() {
+  try {
+    const value = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY);
+    if (value === 'true' || value === 'false') {
+      return value;
+    }
+    return null;
+  } catch (e) {
+    return reducedMotionMemoryOverride;
+  }
+}
+
+function setStoredMotionPreference(value) {
+  reducedMotionMemoryOverride = value;
+  try {
+    window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, value);
+  } catch (e) {
+    // Fall back cleanly to in-memory preference when localStorage is blocked
+  }
+}
+
+function getOsReducedMotionPreference() {
+  try {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) {
+    return false;
+  }
+}
+
+function updateMotionToggleButton(reduced) {
+  const btn = document.getElementById('motion-toggle-btn');
+  if (!btn) return;
+
+  btn.setAttribute('aria-pressed', reduced ? 'true' : 'false');
+  btn.title = reduced ? 'Resume animations' : 'Pause animations';
+
+  const label = document.getElementById('motion-toggle-label');
+  if (label) {
+    label.textContent = reduced ? 'Motion Paused' : 'Pause Motion';
+  }
+
+  const iconWrap = document.getElementById('motion-toggle-icon-wrap');
+  if (iconWrap) {
+    iconWrap.innerHTML = reduced
+      ? '<i data-lucide="play-circle" class="w-4 h-4 text-amber-300"></i>'
+      : '<i data-lucide="pause-circle" class="w-4 h-4 text-cyan-400"></i>';
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+  }
+
+  btn.classList.toggle('bg-amber-950/70', reduced);
+  btn.classList.toggle('border-amber-600/70', reduced);
+  btn.classList.toggle('text-amber-200', reduced);
+  btn.classList.toggle('hover:bg-amber-900/70', reduced);
+
+  btn.classList.toggle('bg-slate-800/80', !reduced);
+  btn.classList.toggle('border-slate-700/60', !reduced);
+  btn.classList.toggle('text-slate-300', !reduced);
+  btn.classList.toggle('hover:bg-slate-700', !reduced);
+}
+
+function applyMotionPreference(reduced, isExplicitOverride) {
+  isReducedMotion = Boolean(reduced);
+  const root = document.documentElement;
+
+  if (isReducedMotion) {
+    root.classList.add('reduce-motion');
+    root.classList.remove('allow-motion');
+    stopGraphRenderLoop();
+  } else {
+    root.classList.remove('reduce-motion');
+    if (isExplicitOverride) {
+      root.classList.add('allow-motion');
+    } else {
+      root.classList.remove('allow-motion');
+    }
+  }
+
+  updateMotionToggleButton(isReducedMotion);
+}
+
+function toggleReducedMotion() {
+  const nextReduced = !isReducedMotion;
+  setStoredMotionPreference(nextReduced ? 'true' : 'false');
+  applyMotionPreference(nextReduced, true);
+}
+
+function initMotionPreference() {
+  const stored = getStoredMotionPreference();
+  if (stored === 'true') {
+    applyMotionPreference(true, true);
+  } else if (stored === 'false') {
+    applyMotionPreference(false, true);
+  } else {
+    applyMotionPreference(getOsReducedMotionPreference(), false);
+  }
+
+  try {
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const handleMediaChange = (event) => {
+        if (getStoredMotionPreference() === null) {
+          applyMotionPreference(event.matches, false);
+        }
+      };
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', handleMediaChange);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(handleMediaChange);
+      }
+    }
+  } catch (e) {
+    // Ignore unsupported matchMedia listeners
+  }
+}
+
 // Instant initialization on load
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  initMotionPreference();
   renderAgentRoster(DEFAULT_AGENT_ROSTER);
   checkApiConfig();
   fetchSavedReports();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 } else {
   document.addEventListener('DOMContentLoaded', () => {
+    initMotionPreference();
     renderAgentRoster(DEFAULT_AGENT_ROSTER);
     checkApiConfig();
     fetchSavedReports();
