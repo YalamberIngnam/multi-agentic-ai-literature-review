@@ -1,0 +1,204 @@
+{# Reusable accessible form field macros enforcing explicit labels (WCAG 2.2 H44, H71, ARIA1) #}
+
+{%- macro text_field(
+    id,
+    label,
+    input_type='text',
+    name='',
+    value='',
+    placeholder='',
+    required=False,
+    input_class='w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition',
+    label_class='block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2',
+    wrapper_class='',
+    sr_only=False,
+    help_text='',
+    help_class='text-[11px] text-slate-500 mt-1',
+    label_icon='',
+    label_icon_class='w-3.5 h-3.5',
+    oninput='',
+    onchange='',
+    wrap=True
+) -%}
+{%- set help_id = id ~ '-help' -%}
+{%- if wrap %}<div{% if wrapper_class %} class="{{ wrapper_class }}"{% endif %}>{% endif %}
+  <label for="{{ id }}" class="{{ 'sr-only' if sr_only else label_class }}">
+    {%- if label_icon and not sr_only -%}
+      <i data-lucide="{{ label_icon }}" class="{{ label_icon_class }}" aria-hidden="true"></i>
+      <span>{{ label }}</span>
+    {%- else -%}
+      {{ label }}
+    {%- endif -%}
+  </label>
+  {%- if caller is defined %}{{ caller() }}{% endif %}
+  <input
+    type="{{ input_type }}"
+    id="{{ id }}"
+    {%- if name %} name="{{ name }}"{% endif %}
+    {%- if value != '' %} value="{{ value }}"{% endif %}
+    {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+    {%- if required %} required{% endif %}
+    {%- if oninput %} oninput="{{ oninput }}"{% endif %}
+    {%- if onchange %} onchange="{{ onchange }}"{% endif %}
+    {%- if help_text %} aria-describedby="{{ help_id }}"{% endif %}
+    class="{{ input_class }}">
+  {%- if help_text %}
+  <p id="{{ help_id }}" class="{{ help_class }}">{{ help_text }}</p>
+  {%- endif %}
+{%- if wrap %}</div>{% endif %}
+{%- endmacro -%}
+
+
+{%- macro number_field(
+    id,
+    label,
+    name='',
+    value=None,
+    min=None,
+    max=None,
+    step=None,
+    placeholder='',
+    required=False,
+    input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white',
+    label_class='block text-xs text-slate-300 mb-1',
+    wrapper_class='',
+    sr_only=False,
+    help_text='',
+    help_class='text-[11px] text-slate-500 mt-1',
+    oninput='',
+    onchange='',
+    wrap=True
+) -%}
+{%- set help_id = id ~ '-help' -%}
+{%- if wrap %}<div{% if wrapper_class %} class="{{ wrapper_class }}"{% endif %}>{% endif %}
+  <label for="{{ id }}" class="{{ 'sr-only' if sr_only else label_class }}">{{ label }}</label>
+  {%- if caller is defined %}{{ caller() }}{% endif %}
+  <input
+    type="number"
+    id="{{ id }}"
+    {%- if name %} name="{{ name }}"{% endif %}
+    {%- if min is not none %} min="{{ min }}"{% endif %}
+    {%- if max is not none %} max="{{ max }}"{% endif %}
+    {%- if step is not none %} step="{{ step }}"{% endif %}
+    {%- if value is not none %} value="{{ value }}"{% endif %}
+    {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+    {%- if required %} required{% endif %}
+    {%- if oninput %} oninput="{{ oninput }}"{% endif %}
+    {%- if onchange %} onchange="{{ onchange }}"{% endif %}
+    {%- if help_text %} aria-describedby="{{ help_id }}"{% endif %}
+    class="{{ input_class }}">
+  {%- if help_text %}
+  <p id="{{ help_id }}" class="{{ help_class }}">{{ help_text }}</p>
+  {%- endif %}
+{%- if wrap %}</div>{% endif %}
+{%- endmacro -%}
+
+
+{%- macro textarea_field(
+    id,
+    label,
+    name='',
+    rows=3,
+    value='',
+    placeholder='',
+    required=False,
+    textarea_class='w-full bg-slate-800/90 border border-slate-700 rounded-xl p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition',
+    label_class='block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2',
+    wrapper_class='',
+    sr_only=False,
+    help_text='',
+    help_class='text-[11px] text-slate-500 mt-1',
+    oninput='',
+    wrap=True
+) -%}
+{%- set help_id = id ~ '-help' -%}
+{%- if wrap %}<div{% if wrapper_class %} class="{{ wrapper_class }}"{% endif %}>{% endif %}
+  <label for="{{ id }}" class="{{ 'sr-only' if sr_only else label_class }}">{{ label }}</label>
+  {%- if caller is defined %}{{ caller() }}{% endif %}
+  <textarea
+    id="{{ id }}"
+    {%- if name %} name="{{ name }}"{% endif %}
+    rows="{{ rows }}"
+    {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+    {%- if required %} required{% endif %}
+    {%- if oninput %} oninput="{{ oninput }}"{% endif %}
+    {%- if help_text %} aria-describedby="{{ help_id }}"{% endif %}
+    class="{{ textarea_class }}">{{ value }}</textarea>
+  {%- if help_text %}
+  <p id="{{ help_id }}" class="{{ help_class }}">{{ help_text }}</p>
+  {%- endif %}
+{%- if wrap %}</div>{% endif %}
+{%- endmacro -%}
+
+
+{%- macro select_field(
+    id,
+    label,
+    options,
+    name='',
+    select_class='w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition',
+    label_class='block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2',
+    wrapper_class='',
+    sr_only=False,
+    help_text='',
+    help_class='text-[11px] text-slate-500 mt-1',
+    onchange='',
+    required=False,
+    wrap=True
+) -%}
+{%- set help_id = id ~ '-help' -%}
+{%- if wrap %}<div{% if wrapper_class %} class="{{ wrapper_class }}"{% endif %}>{% endif %}
+  <label for="{{ id }}" class="{{ 'sr-only' if sr_only else label_class }}">{{ label }}</label>
+  {%- if caller is defined %}{{ caller() }}{% endif %}
+  <select
+    id="{{ id }}"
+    {%- if name %} name="{{ name }}"{% endif %}
+    {%- if onchange %} onchange="{{ onchange }}"{% endif %}
+    {%- if required %} required{% endif %}
+    {%- if help_text %} aria-describedby="{{ help_id }}"{% endif %}
+    class="{{ select_class }}">
+    {%- for opt in options %}
+    <option value="{{ opt.value }}"{% if opt.selected %} selected{% endif %}>{{ opt.label }}</option>
+    {%- endfor %}
+  </select>
+  {%- if help_text %}
+  <p id="{{ help_id }}" class="{{ help_class }}">{{ help_text }}</p>
+  {%- endif %}
+{%- if wrap %}</div>{% endif %}
+{%- endmacro -%}
+
+
+{%- macro radio_group(
+    id,
+    label,
+    name,
+    options,
+    fieldset_class='border-0 p-0 m-0 min-w-0',
+    legend_class='block w-full text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 p-0',
+    grid_class='grid grid-cols-3 gap-2.5',
+    onchange=''
+) -%}
+<fieldset id="{{ id }}" class="{{ fieldset_class }}">
+  <legend class="{{ legend_class }}">{{ label }}</legend>
+  <div class="{{ grid_class }}">
+    {%- for opt in options %}
+    <label for="{{ opt.id }}" class="{{ opt.label_class | default('flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-cyan-500 transition') }}">
+      <input
+        type="radio"
+        name="{{ name }}"
+        value="{{ opt.value }}"
+        id="{{ opt.id }}"
+        {%- if opt.checked %} checked{% endif %}
+        {%- if opt.onchange or onchange %} onchange="{{ opt.onchange or onchange }}"{% endif %}
+        class="{{ opt.input_class | default('text-cyan-500 focus:ring-cyan-400') }}">
+      <div>
+        <span class="block text-xs font-bold text-white">{{ opt.label }}</span>
+        {%- if opt.description %}
+        <span class="block text-[9px] text-slate-400">{{ opt.description }}</span>
+        {%- endif %}
+      </div>
+    </label>
+    {%- endfor %}
+  </div>
+</fieldset>
+{%- endmacro -%}
