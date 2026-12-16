@@ -1069,8 +1069,8 @@ function renderLiteratureReview() {
           
           <!-- In-place search inside the 50+ papers -->
           <div class="relative w-full md:w-72">
-            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500"></i>
-            <label for="lit-paper-filter-input" class="sr-only">Filter indexed papers by title, author, or venue</label>
+            <label for="lit-paper-filter-input" class="sr-only">Filter papers by title, author, or venue</label>
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" aria-hidden="true"></i>
             <input type="text" id="lit-paper-filter-input" oninput="filterLitPapers()" value="${escapeHtml(litSearchQuery)}" placeholder="Filter by title, author, venue..."
                    class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
           </div>

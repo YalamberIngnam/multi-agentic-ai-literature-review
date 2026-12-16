@@ -1,3 +1,4 @@
+{% from "partials/form_fields.html" import text_field, number_field, textarea_field, select_field, radio_group -%}
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
@@ -141,42 +142,47 @@
       <form id="research-form" onsubmit="handleStartResearch(event)" class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <!-- Domain Selector -->
-          <div>
-            <label for="domain-select" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Research Domain</label>
-            <select id="domain-select" class="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
-              <option value="data_science_ai" selected>🤖 Data Science & Artificial Intelligence</option>
-              <option value="biomedical">🧬 Biomedical & Life Sciences</option>
-              <option value="chemistry_materials">🧪 Chemistry & Materials Science</option>
-              <option value="physics_climate">🌍 Physics & Climate Science</option>
-              <option value="general">🔬 General Interdisciplinary Science</option>
-            </select>
-          </div>
+          {{ select_field(
+              id='domain-select',
+              label='Research Domain',
+              options=[
+                {'value': 'data_science_ai', 'label': '🤖 Data Science & Artificial Intelligence', 'selected': True},
+                {'value': 'biomedical', 'label': '🧬 Biomedical & Life Sciences'},
+                {'value': 'chemistry_materials', 'label': '🧪 Chemistry & Materials Science'},
+                {'value': 'physics_climate', 'label': '🌍 Physics & Climate Science'},
+                {'value': 'general', 'label': '🔬 General Interdisciplinary Science'}
+              ]
+          ) }}
 
           <!-- Goal Title -->
-          <div class="md:col-span-2">
-            <label for="goal-title" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Research Project Title</label>
-            <input type="text" id="goal-title" required placeholder="e.g. Ultra-Low-Latency Tabular State Space Models for Non-Stationary Regimes" 
-                   class="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition">
-          </div>
+          {{ text_field(
+              id='goal-title',
+              label='Research Project Title',
+              required=True,
+              placeholder='e.g. Ultra-Low-Latency Tabular State Space Models for Non-Stationary Regimes',
+              wrapper_class='md:col-span-2'
+          ) }}
         </div>
 
         <!-- Problem Statement -->
-        <div>
-          <label for="problem-statement" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Core Scientific Problem & Objective</label>
-          <textarea id="problem-statement" rows="3" required placeholder="Describe the fundamental bottleneck, unaddressed question, or experimental goal..."
-                    class="w-full bg-slate-800/90 border border-slate-700 rounded-xl p-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"></textarea>
-        </div>
+        {{ textarea_field(
+            id='problem-statement',
+            label='Core Scientific Problem & Objective',
+            rows=3,
+            required=True,
+            placeholder='Describe the fundamental bottleneck, unaddressed question, or experimental goal...'
+        ) }}
 
         <!-- Search Keywords Input -->
-        <div>
-          <label for="search-keywords" class="block text-xs font-bold uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-1.5">
-            <i data-lucide="tags" class="w-3.5 h-3.5"></i>
-            <span>Literature Search Keywords & Target Venues (Optional)</span>
-          </label>
-          <input type="text" id="search-keywords" aria-describedby="search-keywords-help" placeholder="e.g. state space model, mamba, continuous wavelets, non-stationary time series, NeurIPS, ICLR" 
-                 class="w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
-          <p id="search-keywords-help" class="text-[11px] text-slate-500 mt-1">Comma-separated terms to guide OpenAlex, PubMed, and arXiv literature retrieval.</p>
-        </div>
+        {{ text_field(
+            id='search-keywords',
+            label='Literature Search Keywords & Target Venues (Optional)',
+            label_icon='tags',
+            label_class='block text-xs font-bold uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-1.5',
+            placeholder='e.g. state space model, mamba, continuous wavelets, non-stationary time series, NeurIPS, ICLR',
+            input_class='w-full bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 transition',
+            help_text='Comma-separated terms to guide OpenAlex, PubMed, and arXiv literature retrieval.'
+        ) }}
 
         <!-- Advanced Options Accordion -->
         <details class="group bg-slate-800/40 rounded-xl border border-slate-800 p-4">
@@ -185,34 +191,47 @@
             <i data-lucide="chevron-down" class="w-4 h-4 transition-transform group-open:rotate-180"></i>
           </summary>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-700/50">
-            <div>
-              <label for="specific-constraints" class="block text-xs text-slate-300 mb-1">Specific Constraints (Compute, Reagents, Ethics)</label>
-              <input type="text" id="specific-constraints" placeholder="e.g. Max 24 GPU hours, must avoid proprietary APIs, pure PyTorch" 
-                     class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-            </div>
-            <div>
-              <label for="available-resources" class="block text-xs text-slate-300 mb-1">Available Datasets / Infrastructure</label>
-              <input type="text" id="available-resources" placeholder="e.g. ETT dataset, Kaggle financial series, NVIDIA RTX 4090" 
-                     class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-            </div>
+            {{ text_field(
+                id='specific-constraints',
+                label='Specific Constraints (Compute, Reagents, Ethics)',
+                placeholder='e.g. Max 24 GPU hours, must avoid proprietary APIs, pure PyTorch',
+                label_class='block text-xs text-slate-300 mb-1',
+                input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white'
+            ) }}
+            {{ text_field(
+                id='available-resources',
+                label='Available Datasets / Infrastructure',
+                placeholder='e.g. ETT dataset, Kaggle financial series, NVIDIA RTX 4090',
+                label_class='block text-xs text-slate-300 mb-1',
+                input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white'
+            ) }}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label for="num-papers" class="block text-xs text-slate-300 mb-1">Literature Review Depth</label>
-                <select id="num-papers" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
-                  <option value="50" selected>📚 50+ Papers (Systematic Deep Review)</option>
-                  <option value="75">🔬 75+ Papers (Exhaustive Meta-Analysis)</option>
-                  <option value="100">🌍 100+ Papers (Full Corpus Sweep)</option>
-                  <option value="25">⚡ 25 Papers (Rapid Screening)</option>
-                </select>
-              </div>
-              <div>
-                <label for="num-hypotheses" class="block text-xs text-slate-300 mb-1">Initial Hypotheses (Seeding)</label>
-                <input type="number" id="num-hypotheses" min="3" max="10" value="5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-              </div>
-              <div>
-                <label for="tournament-rounds" class="block text-xs text-slate-300 mb-1">Tournament Debate Rounds</label>
-                <input type="number" id="tournament-rounds" min="2" max="8" value="4" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-              </div>
+              {{ select_field(
+                  id='num-papers',
+                  label='Literature Review Depth',
+                  label_class='block text-xs text-slate-300 mb-1',
+                  select_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white',
+                  options=[
+                    {'value': '50', 'label': '📚 50+ Papers (Systematic Deep Review)', 'selected': True},
+                    {'value': '75', 'label': '🔬 75+ Papers (Exhaustive Meta-Analysis)'},
+                    {'value': '100', 'label': '🌍 100+ Papers (Full Corpus Sweep)'},
+                    {'value': '25', 'label': '⚡ 25 Papers (Rapid Screening)'}
+                  ]
+              ) }}
+              {{ number_field(
+                  id='num-hypotheses',
+                  label='Initial Hypotheses (Seeding)',
+                  min=3,
+                  max=10,
+                  value=5
+              ) }}
+              {{ number_field(
+                  id='tournament-rounds',
+                  label='Tournament Debate Rounds',
+                  min=2,
+                  max=8,
+                  value=4
+              ) }}
             </div>
             <div class="flex items-center space-x-3 pt-2">
               <input type="checkbox" id="steerable-mode" class="w-4 h-4 rounded text-cyan-500 focus:ring-cyan-400 bg-slate-800 border-slate-700">
@@ -382,20 +401,30 @@
           <!-- Explorer Query Input Bar -->
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
             <div class="flex flex-col sm:flex-row gap-3">
-              <div class="flex-1 relative">
-                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-500"></i>
-                <label for="explorer-query-input" class="sr-only">Domain or scientific topic to explore</label>
-                <input type="text" id="explorer-query-input" placeholder="e.g. AI and Healthcare, Oncology PROTACs, Continuous Neural Operators..."
-                       class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-              </div>
-              <label for="explorer-domain-select" class="sr-only">Explorer research domain</label>
-              <select id="explorer-domain-select" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                <option value="data_science_ai">Data Science & AI</option>
-                <option value="biomedical" selected>Biomedical & Healthcare</option>
-                <option value="chemistry_materials">Materials & Chemistry</option>
-                <option value="physics_climate">Physics & Climate</option>
-                <option value="general_science">General Interdisciplinary</option>
-              </select>
+              {% call text_field(
+                  id='explorer-query-input',
+                  label='Explore scientific domain or topic',
+                  sr_only=True,
+                  wrapper_class='flex-1 relative',
+                  placeholder='e.g. AI and Healthcare, Oncology PROTACs, Continuous Neural Operators...',
+                  input_class='w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+              ) %}
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-500" aria-hidden="true"></i>
+              {% endcall %}
+              {{ select_field(
+                  id='explorer-domain-select',
+                  label='Explorer research domain',
+                  sr_only=True,
+                  wrap=False,
+                  select_class='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none',
+                  options=[
+                    {'value': 'data_science_ai', 'label': 'Data Science & AI'},
+                    {'value': 'biomedical', 'label': 'Biomedical & Healthcare', 'selected': True},
+                    {'value': 'chemistry_materials', 'label': 'Materials & Chemistry'},
+                    {'value': 'physics_climate', 'label': 'Physics & Climate'},
+                    {'value': 'general_science', 'label': 'General Interdisciplinary'}
+                  ]
+              ) }}
               <button onclick="runDomainExploration()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
                 <i data-lucide="compass" class="w-4 h-4"></i>
                 <span>Explore Sub-Domains</span>
@@ -434,19 +463,29 @@
           <!-- Live Extraction Search Bar -->
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-3">
             <div class="flex flex-col sm:flex-row gap-3">
-              <div class="flex-1 relative">
-                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-500"></i>
-                <label for="matrix-query-input" class="sr-only">Domain or topic for sector and dataset matrix extraction</label>
-                <input type="text" id="matrix-query-input" placeholder="e.g. AI and Healthcare, Small-Molecule Targeted Protein Degraders, Wavelet Neural Operators..."
-                       class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-teal-500 focus:outline-none">
-              </div>
-              <label for="matrix-domain-select" class="sr-only">Sector matrix research domain</label>
-              <select id="matrix-domain-select" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-2 focus:ring-teal-500 focus:outline-none">
-                <option value="data_science_ai">Data Science & AI</option>
-                <option value="biomedical" selected>Biomedical & Healthcare</option>
-                <option value="chemistry_materials">Materials & Chemistry</option>
-                <option value="physics_climate">Physics & Climate</option>
-              </select>
+              {% call text_field(
+                  id='matrix-query-input',
+                  label='Sector and dataset extraction query',
+                  sr_only=True,
+                  wrapper_class='flex-1 relative',
+                  placeholder='e.g. AI and Healthcare, Small-Molecule Targeted Protein Degraders, Wavelet Neural Operators...',
+                  input_class='w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-teal-500 focus:outline-none'
+              ) %}
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-500" aria-hidden="true"></i>
+              {% endcall %}
+              {{ select_field(
+                  id='matrix-domain-select',
+                  label='Matrix research domain',
+                  sr_only=True,
+                  wrap=False,
+                  select_class='bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:ring-2 focus:ring-teal-500 focus:outline-none',
+                  options=[
+                    {'value': 'data_science_ai', 'label': 'Data Science & AI'},
+                    {'value': 'biomedical', 'label': 'Biomedical & Healthcare', 'selected': True},
+                    {'value': 'chemistry_materials', 'label': 'Materials & Chemistry'},
+                    {'value': 'physics_climate', 'label': 'Physics & Climate'}
+                  ]
+              ) }}
               <button onclick="extractSectorMatrixStandalone()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-600/20 flex items-center justify-center gap-2 transition">
                 <i data-lucide="table-2" class="w-4 h-4"></i>
                 <span>Extract Sectors & Datasets</span>
@@ -488,9 +527,14 @@
           </div>
           
           <div class="flex flex-col sm:flex-row gap-3">
-            <label for="paper-search-query" class="sr-only">Search peer-reviewed papers by keywords</label>
-            <input type="text" id="paper-search-query" placeholder="Enter keywords (e.g. continuous wavelet state space, invariant causal graph, KRAS allosteric)..."
-                   class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+            {{ text_field(
+                id='paper-search-query',
+                label='Search literature papers by keywords',
+                sr_only=True,
+                wrapper_class='flex-1',
+                placeholder='Enter keywords (e.g. continuous wavelet state space, invariant causal graph, KRAS allosteric)...',
+                input_class='w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-sky-500 focus:outline-none'
+            ) }}
             <button onclick="handleInteractivePaperSearch()" id="paper-search-btn" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-md shadow-sky-600/20 transition flex items-center justify-center gap-1.5">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
               <span>Search Papers</span>
@@ -545,11 +589,18 @@
 
             <!-- Graph Controls -->
             <div class="flex items-center gap-2 flex-wrap">
-              <label for="graph-layout-mode" class="sr-only">Knowledge graph layout mode</label>
-              <select id="graph-layout-mode" onchange="renderKnowledgeGraph()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500">
-                <option value="force">🌌 Force-Directed Topology</option>
-                <option value="funnel">🎯 Discovery Funnel (Papers ➔ Gaps ➔ Protocol)</option>
-              </select>
+              {{ select_field(
+                  id='graph-layout-mode',
+                  label='Knowledge graph layout mode',
+                  sr_only=True,
+                  wrap=False,
+                  onchange='renderKnowledgeGraph()',
+                  select_class='bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500',
+                  options=[
+                    {'value': 'force', 'label': '🌌 Force-Directed Topology'},
+                    {'value': 'funnel', 'label': '🎯 Discovery Funnel (Papers ➔ Gaps ➔ Protocol)'}
+                  ]
+              ) }}
               <button onclick="resetGraphZoom()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 <span>Reset View</span>
@@ -656,18 +707,30 @@
 
       <!-- Filter Tabs & Search -->
       <div class="flex items-center gap-2">
-        <div class="flex-1 relative">
-          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500"></i>
-          <label for="telemetry-search-input" class="sr-only">Filter telemetry traces by agent, schema, or keyword</label>
-          <input type="text" id="telemetry-search-input" oninput="filterTraces()" placeholder="Filter by agent, schema, or keyword..."
-                 class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500">
-        </div>
-        <label for="telemetry-filter-type" class="sr-only">Filter telemetry traces by API call type</label>
-        <select id="telemetry-filter-type" onchange="filterTraces()" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500">
-          <option value="all">All Calls</option>
-          <option value="LLM_STRUCTURED_CALL">Structured Schemas</option>
-          <option value="LLM_TEXT_CALL">Text Debates</option>
-        </select>
+        {% call text_field(
+            id='telemetry-search-input',
+            label='Filter telemetry traces by agent, schema, or keyword',
+            sr_only=True,
+            wrapper_class='flex-1 relative',
+            oninput='filterTraces()',
+            placeholder='Filter by agent, schema, or keyword...',
+            input_class='w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-500'
+        ) %}
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" aria-hidden="true"></i>
+        {% endcall %}
+        {{ select_field(
+            id='telemetry-filter-type',
+            label='Filter telemetry call type',
+            sr_only=True,
+            wrap=False,
+            onchange='filterTraces()',
+            select_class='bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-cyan-500',
+            options=[
+              {'value': 'all', 'label': 'All Calls'},
+              {'value': 'LLM_STRUCTURED_CALL', 'label': 'Structured Schemas'},
+              {'value': 'LLM_TEXT_CALL', 'label': 'Text Debates'}
+            ]
+        ) }}
       </div>
     </div>
 
@@ -694,32 +757,38 @@
       </div>
 
       <!-- Provider Selector -->
-      <fieldset class="border-0 p-0 m-0">
-        <legend class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 p-0">Active LLM Provider</legend>
-        <div class="grid grid-cols-3 gap-2.5">
-          <label for="provider-radio-nvidia" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-cyan-500 transition">
-            <input type="radio" name="llm-provider-choice" value="nvidia" id="provider-radio-nvidia" onchange="toggleProviderInputs()" class="text-cyan-500 focus:ring-cyan-400">
-            <div>
-              <span class="block text-xs font-bold text-white">NVIDIA NIM</span>
-              <span class="block text-[9px] text-slate-400">Nemotron 550B, Kimi</span>
-            </div>
-          </label>
-          <label for="provider-radio-deepseek" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-blue-500 transition">
-            <input type="radio" name="llm-provider-choice" value="deepseek" id="provider-radio-deepseek" onchange="toggleProviderInputs()" class="text-blue-500 focus:ring-blue-400">
-            <div>
-              <span class="block text-xs font-bold text-white">DeepSeek</span>
-              <span class="block text-[9px] text-slate-400">R1 Reasoner, V3</span>
-            </div>
-          </label>
-          <label for="provider-radio-gemini" class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-cyan-500 transition">
-            <input type="radio" name="llm-provider-choice" value="gemini" id="provider-radio-gemini" onchange="toggleProviderInputs()" class="text-cyan-500 focus:ring-cyan-400">
-            <div>
-              <span class="block text-xs font-bold text-white">Google Gemini</span>
-              <span class="block text-[9px] text-slate-400">2.5 Pro / Flash</span>
-            </div>
-          </label>
-        </div>
-      </fieldset>
+      {{ radio_group(
+          id='llm-provider-group',
+          label='Active LLM Provider',
+          name='llm-provider-choice',
+          onchange='toggleProviderInputs()',
+          options=[
+            {
+              'id': 'provider-radio-nvidia',
+              'value': 'nvidia',
+              'label': 'NVIDIA NIM',
+              'description': 'Nemotron 550B, Kimi',
+              'label_class': 'flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-cyan-500 transition',
+              'input_class': 'text-cyan-500 focus:ring-cyan-400'
+            },
+            {
+              'id': 'provider-radio-deepseek',
+              'value': 'deepseek',
+              'label': 'DeepSeek',
+              'description': 'R1 Reasoner, V3',
+              'label_class': 'flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-blue-500 transition',
+              'input_class': 'text-blue-500 focus:ring-blue-400'
+            },
+            {
+              'id': 'provider-radio-gemini',
+              'value': 'gemini',
+              'label': 'Google Gemini',
+              'description': '2.5 Pro / Flash',
+              'label_class': 'flex items-center gap-2 p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 cursor-pointer hover:border-cyan-500 transition',
+              'input_class': 'text-cyan-500 focus:ring-cyan-400'
+            }
+          ]
+      ) }}
 
       <!-- NVIDIA Settings Block -->
       <div id="nvidia-config-block" class="space-y-3.5 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
@@ -727,12 +796,22 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400">NVIDIA NIM Configuration</h4>
           <span class="text-[10px] text-slate-500 font-mono">OpenAI-Compatible</span>
         </div>
-        <div>
-          <label for="modal-nvidia-key" class="block text-[11px] font-semibold text-slate-300 mb-1">NVIDIA API Key</label>
-          <input type="password" id="modal-nvidia-key" placeholder="nvapi-..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono">
-        </div>
-        <div>
-          <label for="modal-nvidia-model" class="block text-[11px] font-semibold text-slate-300 mb-1">Select / Custom Model Preset</label>
+        {{ text_field(
+            id='modal-nvidia-key',
+            label='NVIDIA API Key',
+            input_type='password',
+            placeholder='nvapi-...',
+            label_class='block text-[11px] font-semibold text-slate-300 mb-1',
+            input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none font-mono'
+        ) }}
+        {% call text_field(
+            id='modal-nvidia-model',
+            label='Select / Custom Model Preset',
+            value='deepseek-ai/deepseek-v4-pro-0813',
+            placeholder='e.g. deepseek-ai/deepseek-v4-pro-0813',
+            label_class='block text-[11px] font-semibold text-slate-300 mb-1',
+            input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono'
+        ) %}
           <div class="grid grid-cols-3 gap-2 mb-2">
             <button type="button" onclick="setNvidiaModelPreset('deepseek-ai/deepseek-v4-pro-0813')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-blue-900/60 text-left transition">
               <span class="block text-[11px] font-bold text-blue-300">DeepSeek V4 Pro</span>
@@ -747,8 +826,7 @@
               <span class="block text-[9px] text-slate-400 font-mono">16k context</span>
             </button>
           </div>
-          <input type="text" id="modal-nvidia-model" value="deepseek-ai/deepseek-v4-pro-0813" placeholder="e.g. deepseek-ai/deepseek-v4-pro-0813" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono">
-        </div>
+        {% endcall %}
       </div>
 
       <!-- DeepSeek Settings Block -->
@@ -757,12 +835,22 @@
           <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400">DeepSeek Line-by-Line Reading Engine</h4>
           <span class="text-[10px] text-slate-500 font-mono">api.deepseek.com</span>
         </div>
-        <div>
-          <label for="modal-deepseek-key" class="block text-[11px] font-semibold text-slate-300 mb-1">DeepSeek API Key</label>
-          <input type="password" id="modal-deepseek-key" placeholder="sk-..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono">
-        </div>
-        <div>
-          <label for="modal-deepseek-model" class="block text-[11px] font-semibold text-slate-300 mb-1">DeepSeek Model Selection</label>
+        {{ text_field(
+            id='modal-deepseek-key',
+            label='DeepSeek API Key',
+            input_type='password',
+            placeholder='sk-...',
+            label_class='block text-[11px] font-semibold text-slate-300 mb-1',
+            input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono'
+        ) }}
+        {% call text_field(
+            id='modal-deepseek-model',
+            label='DeepSeek Model Selection',
+            value='deepseek-reasoner',
+            placeholder='deepseek-reasoner',
+            label_class='block text-[11px] font-semibold text-slate-300 mb-1',
+            input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono'
+        ) %}
           <div class="grid grid-cols-2 gap-2 mb-2">
             <button type="button" onclick="setDeepseekModelPreset('deepseek-reasoner')" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-blue-900/60 text-left transition">
               <span class="block text-[11px] font-bold text-blue-300">DeepSeek-R1 Reasoner</span>
@@ -773,17 +861,20 @@
               <span class="block text-[9px] text-slate-400 font-mono">High speed synthesis</span>
             </button>
           </div>
-          <input type="text" id="modal-deepseek-model" value="deepseek-reasoner" placeholder="deepseek-reasoner" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono">
-        </div>
+        {% endcall %}
       </div>
 
       <!-- Gemini Settings Block -->
       <div id="gemini-config-block" class="space-y-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
         <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Google Gemini Configuration</h4>
-        <div>
-          <label for="modal-gemini-key" class="block text-[11px] font-semibold text-slate-300 mb-1">Google Gemini API Key</label>
-          <input type="password" id="modal-gemini-key" placeholder="AIzaSy..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-cyan-500 focus:outline-none">
-        </div>
+        {{ text_field(
+            id='modal-gemini-key',
+            label='Google Gemini API Key',
+            input_type='password',
+            placeholder='AIzaSy...',
+            label_class='block text-[11px] font-semibold text-slate-300 mb-1',
+            input_class='w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:ring-2 focus:ring-cyan-500 focus:outline-none'
+        ) }}
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
@@ -831,11 +922,14 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div>
-        <label for="steer-notes" class="block text-xs font-semibold text-slate-300 mb-1.5">Directives / Lab Constraints / Criticisms</label>
-        <textarea id="steer-notes" rows="4" placeholder="e.g. Focus on continuous-time state spaces rather than standard attention. Make sure to validate against lightGBM baseline..."
-                  class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
-      </div>
+      {{ textarea_field(
+          id='steer-notes',
+          label='Directives / Lab Constraints / Criticisms',
+          rows=4,
+          placeholder='e.g. Focus on continuous-time state spaces rather than standard attention. Make sure to validate against lightGBM baseline...',
+          label_class='block text-xs font-semibold text-slate-300 mb-1.5',
+          textarea_class='w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+      ) }}
       <div class="flex items-center justify-end gap-2 pt-2">
         <button onclick="closeSteerModal()" class="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white">Cancel</button>
         <button onclick="submitSteerDirectives()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20">Inject Directives & Resume</button>
