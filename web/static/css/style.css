@@ -116,6 +116,19 @@ details summary::-webkit-details-marker {
   display: none;
 }
 
+/* Visually hidden accessible label fallback (matches Tailwind sr-only) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 /* Reduced Motion & User Animation Pause Controls (WCAG 2.2 SC 2.2.2 / SC 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   html:not(.allow-motion) *,
@@ -158,4 +171,3 @@ html.reduce-motion .step-card.active {
 html.reduce-motion .animate-ping {
   box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
 }
-
