@@ -2216,6 +2216,197 @@ let lastMousePos = { x: 0, y: 0 };
 let graphAnimFrame = null;
 let graphCanvasInitialized = false;
 
+const GRAPH_ZOOM_MIN = 0.3;
+const GRAPH_ZOOM_MAX = 3.0;
+const GRAPH_NODE_TYPE_NAMES = {
+  goal: 'Objective',
+  cluster: 'Thematic Cluster',
+  paper: 'Peer-Reviewed Paper',
+  gap: 'Knowledge Gap',
+  hypothesis: 'Candidate Hypothesis',
+  champion: 'Winning Protocol'
+};
+
+function announceGraphStatus(message) {
+  const statusEl = document.getElementById('graph-live-status');
+  if (statusEl) {
+    statusEl.textContent = message;
+  }
+}
+
+function updateGraphCanvasAriaLabel() {
+  const canvas = document.getElementById('knowledge-graph-canvas');
+  if (!canvas) return;
+  const modeSelect = document.getElementById('graph-layout-mode');
+  const mode = modeSelect?.value || 'force';
+  const modeLabel = mode === 'funnel' ? 'Discovery Funnel' : 'Force-Directed Topology';
+  const nodeCount = graphData?.nodes?.length || 0;
+  const linkCount = graphData?.links?.length || 0;
+  canvas.setAttribute(
+    'aria-label',
+    `Interactive scientific knowledge graph in ${modeLabel} layout with ${nodeCount} nodes and ${linkCount} links.`
+  );
+}
+
+function panGraphCamera(dx, dy) {
+  graphCamera.x += dx;
+  graphCamera.y += dy;
+  const parts = [];
+  if (dx > 0) parts.push('left');
+  else if (dx < 0) parts.push('right');
+  if (dy > 0) parts.push('up');
+  else if (dy < 0) parts.push('down');
+  const direction = parts.length > 0 ? parts.join(' and ') : 'camera';
+  announceGraphStatus(`Panned ${direction} (offset ${Math.round(graphCamera.x)}, ${Math.round(graphCamera.y)}).`);
+}
+
+function zoomGraphCamera(factor) {
+  const newZoom = Math.min(Math.max(graphCamera.zoom * factor, GRAPH_ZOOM_MIN), GRAPH_ZOOM_MAX);
+  graphCamera.zoom = newZoom;
+  announceGraphStatus(`Zoom set to ${Math.round(graphCamera.zoom * 100)}%.`);
+}
+
+function syncAccessibleGraphTableSelection() {
+  const tbody = document.getElementById('knowledge-graph-table-body');
+  if (!tbody) return;
+  const selectedId = selectedGraphNode ? String(selectedGraphNode.id) : null;
+  tbody.querySelectorAll('tr[data-node-id]').forEach(row => {
+    const isSelected = selectedId !== null && row.getAttribute('data-node-id') === selectedId;
+    if (isSelected) {
+      row.setAttribute('aria-current', 'true');
+      row.classList.add('bg-emerald-950/40');
+    } else {
+      row.removeAttribute('aria-current');
+      row.classList.remove('bg-emerald-950/40');
+    }
+  });
+}
+
+function cycleSelectedGraphNode(direction) {
+  const nodes = graphData?.nodes || [];
+  if (nodes.length === 0) {
+    announceGraphStatus('No graph nodes available to select.');
+    return null;
+  }
+
+  let nextIdx;
+  if (!selectedGraphNode) {
+    nextIdx = direction >= 0 ? 0 : nodes.length - 1;
+  } else {
+    const currentIdx = nodes.findIndex(n => n.id === selectedGraphNode.id);
+    if (currentIdx === -1) {
+      nextIdx = direction >= 0 ? 0 : nodes.length - 1;
+    } else {
+      nextIdx = (currentIdx + direction + nodes.length) % nodes.length;
+    }
+  }
+
+  selectedGraphNode = nodes[nextIdx];
+  syncAccessibleGraphTableSelection();
+  const typeLabel = GRAPH_NODE_TYPE_NAMES[selectedGraphNode.type] || selectedGraphNode.type || 'Node';
+  announceGraphStatus(
+    `Selected node ${nextIdx + 1} of ${nodes.length}: ${selectedGraphNode.label} (${typeLabel}). Press Enter or Space to inspect.`
+  );
+  return selectedGraphNode;
+}
+
+function selectAndInspectGraphNodeById(nodeId) {
+  const nodes = graphData?.nodes || [];
+  const node = nodes.find(n => String(n.id) === String(nodeId));
+  if (!node) return;
+  selectedGraphNode = node;
+  syncAccessibleGraphTableSelection();
+  inspectGraphNode(node);
+  const typeLabel = GRAPH_NODE_TYPE_NAMES[node.type] || node.type || 'Node';
+  announceGraphStatus(`Inspecting ${node.label} (${typeLabel}).`);
+}
+
+function renderAccessibleGraphTable() {
+  const tbody = document.getElementById('knowledge-graph-table-body');
+  const countEl = document.getElementById('graph-table-count');
+  if (!tbody) return;
+
+  const nodes = Array.isArray(graphData?.nodes) ? graphData.nodes : [];
+  const links = Array.isArray(graphData?.links) ? graphData.links : [];
+
+  if (countEl) {
+    countEl.textContent = `${nodes.length} ${nodes.length === 1 ? 'node' : 'nodes'}`;
+  }
+
+  if (nodes.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="4" class="px-4 py-6 text-center text-slate-400">No graph nodes available.</td>
+      </tr>
+    `;
+    return;
+  }
+
+  const nodeLabelById = new Map();
+  nodes.forEach(n => {
+    nodeLabelById.set(String(n.id), n.label || String(n.id));
+  });
+
+  const neighborsById = new Map();
+  nodes.forEach(n => neighborsById.set(String(n.id), []));
+
+  links.forEach(link => {
+    const srcId = typeof link.source === 'object' && link.source !== null ? String(link.source.id) : String(link.source);
+    const tgtId = typeof link.target === 'object' && link.target !== null ? String(link.target.id) : String(link.target);
+    if (neighborsById.has(srcId) && nodeLabelById.has(tgtId)) {
+      const list = neighborsById.get(srcId);
+      const tgtLabel = nodeLabelById.get(tgtId);
+      if (!list.includes(tgtLabel)) list.push(tgtLabel);
+    }
+    if (neighborsById.has(tgtId) && nodeLabelById.has(srcId)) {
+      const list = neighborsById.get(tgtId);
+      const srcLabel = nodeLabelById.get(srcId);
+      if (!list.includes(srcLabel)) list.push(srcLabel);
+    }
+  });
+
+  const typeBadgeClasses = {
+    goal: 'bg-pink-950 text-pink-300 border-pink-800',
+    cluster: 'bg-cyan-950 text-cyan-300 border-cyan-800',
+    paper: 'bg-sky-950 text-sky-300 border-sky-800',
+    gap: 'bg-rose-950 text-rose-300 border-rose-800',
+    hypothesis: 'bg-purple-950 text-purple-300 border-purple-800',
+    champion: 'bg-emerald-950 text-emerald-300 border-emerald-800'
+  };
+
+  const selectedId = selectedGraphNode ? String(selectedGraphNode.id) : null;
+
+  tbody.innerHTML = nodes.map(node => {
+    const idStr = String(node.id);
+    const isSelected = selectedId !== null && selectedId === idStr;
+    const typeName = GRAPH_NODE_TYPE_NAMES[node.type] || (node.type ? String(node.type) : 'Node');
+    const badgeClass = typeBadgeClasses[node.type] || 'bg-slate-800 text-slate-300 border-slate-700';
+    const neighbors = neighborsById.get(idStr) || [];
+    const neighborsText = neighbors.length > 0 ? neighbors.join(', ') : 'None';
+
+    return `
+      <tr data-node-id="${escapeHtml(idStr)}" ${isSelected ? 'aria-current="true"' : ''} class="hover:bg-slate-900/70 transition-colors ${isSelected ? 'bg-emerald-950/40' : ''}">
+        <td class="px-4 py-2.5 whitespace-nowrap">
+          <span class="inline-block text-[10px] px-2 py-0.5 rounded border font-mono font-semibold ${badgeClass}">${escapeHtml(typeName)}</span>
+        </td>
+        <td class="px-4 py-2.5 font-medium text-slate-100">${escapeHtml(node.label || idStr)}</td>
+        <td class="px-4 py-2.5 text-slate-400">${escapeHtml(neighborsText)}</td>
+        <td class="px-4 py-2.5 text-right whitespace-nowrap">
+          <button
+            type="button"
+            data-inspect-node-id="${escapeHtml(idStr)}"
+            aria-label="Inspect ${escapeHtml(node.label || idStr)}"
+            onclick="selectAndInspectGraphNodeById(${JSON.stringify(idStr).replace(/"/g, '&quot;')})"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          >
+            Inspect
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
 function initKnowledgeGraphCanvas() {
   if (graphCanvasInitialized) return;
   const canvas = document.getElementById('knowledge-graph-canvas');
@@ -2246,7 +2437,10 @@ function initKnowledgeGraphCanvas() {
       selectedGraphNode = clicked;
       dragNode = clicked;
       isDraggingNode = true;
+      syncAccessibleGraphTableSelection();
       inspectGraphNode(clicked);
+      const typeLabel = GRAPH_NODE_TYPE_NAMES[clicked.type] || clicked.type || 'Node';
+      announceGraphStatus(`Inspecting ${clicked.label} (${typeLabel}).`);
     } else {
       isDraggingCanvas = true;
       lastMousePos = { x: e.clientX, y: e.clientY };
@@ -2285,8 +2479,69 @@ function initKnowledgeGraphCanvas() {
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    const newZoom = Math.min(Math.max(graphCamera.zoom * zoomFactor, 0.3), 3.0);
-    graphCamera.zoom = newZoom;
+    zoomGraphCamera(zoomFactor);
+  });
+
+  canvas.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowLeft':
+        e.preventDefault();
+        panGraphCamera(40, 0);
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        panGraphCamera(-40, 0);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        panGraphCamera(0, 40);
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        panGraphCamera(0, -40);
+        break;
+      case '+':
+      case '=':
+        e.preventDefault();
+        zoomGraphCamera(1.2);
+        break;
+      case '-':
+      case '_':
+        e.preventDefault();
+        zoomGraphCamera(1 / 1.2);
+        break;
+      case '0':
+        e.preventDefault();
+        resetGraphZoom();
+        break;
+      case '[':
+        e.preventDefault();
+        cycleSelectedGraphNode(-1);
+        break;
+      case ']':
+        e.preventDefault();
+        cycleSelectedGraphNode(1);
+        break;
+      case 'Enter':
+      case ' ': {
+        e.preventDefault();
+        const nodes = graphData?.nodes || [];
+        if (nodes.length === 0) {
+          announceGraphStatus('No graph nodes available to inspect.');
+          break;
+        }
+        if (!selectedGraphNode) {
+          selectedGraphNode = nodes[0];
+        }
+        syncAccessibleGraphTableSelection();
+        inspectGraphNode(selectedGraphNode);
+        const typeLabel = GRAPH_NODE_TYPE_NAMES[selectedGraphNode.type] || selectedGraphNode.type || 'Node';
+        announceGraphStatus(`Inspecting ${selectedGraphNode.label} (${typeLabel}).`);
+        break;
+      }
+      default:
+        break;
+    }
   });
 
   graphCanvasInitialized = true;
@@ -2316,8 +2571,15 @@ async function fetchAndRenderKnowledgeGraph() {
   }
 
   if (overlay) overlay.classList.add('hidden');
+  if (selectedGraphNode && !graphData.nodes.some(n => n.id === selectedGraphNode.id)) {
+    selectedGraphNode = null;
+  }
   const statsEl = document.getElementById('graph-stats-label');
   if (statsEl) statsEl.innerText = `${graphData.nodes.length} Nodes • ${graphData.links.length} Grounding Links`;
+
+  updateGraphCanvasAriaLabel();
+  renderAccessibleGraphTable();
+  announceGraphStatus(`Loaded graph with ${graphData.nodes.length} nodes and ${graphData.links.length} links.`);
 
   startGraphRenderLoop();
 }
@@ -2574,10 +2836,16 @@ function startGraphRenderLoop() {
 function resetGraphZoom() {
   graphCamera = { x: 0, y: 0, zoom: 1 };
   layoutGraphNodes();
+  announceGraphStatus('Graph view reset to 100% zoom.');
 }
 
 function renderKnowledgeGraph() {
   layoutGraphNodes();
+  updateGraphCanvasAriaLabel();
+  renderAccessibleGraphTable();
+  const mode = document.getElementById('graph-layout-mode')?.value || 'force';
+  const modeLabel = mode === 'funnel' ? 'Discovery Funnel' : 'Force-Directed Topology';
+  announceGraphStatus(`Layout changed to ${modeLabel}.`);
 }
 
 function inspectGraphNode(node) {
@@ -2636,7 +2904,7 @@ function inspectGraphNode(node) {
     ` : ''}
   `;
 
-  lucide.createIcons();
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 // Instant initialization on load

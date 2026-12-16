@@ -588,23 +588,53 @@
             </div>
 
             <!-- Graph Controls -->
-            <div class="flex items-center gap-2 flex-wrap">
-              {{ select_field(
-                  id='graph-layout-mode',
-                  label='Knowledge graph layout mode',
-                  sr_only=True,
-                  wrap=False,
-                  onchange='renderKnowledgeGraph()',
-                  select_class='bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500',
-                  options=[
-                    {'value': 'force', 'label': '🌌 Force-Directed Topology'},
-                    {'value': 'funnel', 'label': '🎯 Discovery Funnel (Papers ➔ Gaps ➔ Protocol)'}
-                  ]
-              ) }}
-              <button onclick="resetGraphZoom()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <div class="flex items-center gap-2 flex-wrap" role="toolbar" aria-label="Knowledge graph navigation controls">
+              <label for="graph-layout-mode" class="sr-only">Knowledge graph layout mode</label>
+              <select id="graph-layout-mode" onchange="renderKnowledgeGraph()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="force">🌌 Force-Directed Topology</option>
+                <option value="funnel">🎯 Discovery Funnel (Papers ➔ Gaps ➔ Protocol)</option>
+              </select>
+
+              <!-- Single-pointer Pan Controls -->
+              <div class="flex items-center gap-1" role="group" aria-label="Pan graph camera">
+                <button id="graph-pan-left-btn" type="button" onclick="panGraphCamera(40, 0)" aria-label="Pan left" title="Pan left (ArrowLeft)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button id="graph-pan-up-btn" type="button" onclick="panGraphCamera(0, 40)" aria-label="Pan up" title="Pan up (ArrowUp)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="arrow-up" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button id="graph-pan-down-btn" type="button" onclick="panGraphCamera(0, -40)" aria-label="Pan down" title="Pan down (ArrowDown)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="arrow-down" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button id="graph-pan-right-btn" type="button" onclick="panGraphCamera(-40, 0)" aria-label="Pan right" title="Pan right (ArrowRight)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <!-- Single-pointer Zoom Controls -->
+              <div class="flex items-center gap-1" role="group" aria-label="Zoom graph camera">
+                <button id="graph-zoom-in-btn" type="button" onclick="zoomGraphCamera(1.2)" aria-label="Zoom in" title="Zoom in (+)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="zoom-in" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+                <button id="graph-zoom-out-btn" type="button" onclick="zoomGraphCamera(1 / 1.2)" aria-label="Zoom out" title="Zoom out (-)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                  <i data-lucide="zoom-out" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <button id="graph-reset-view-btn" type="button" onclick="resetGraphZoom()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
                 <span>Reset View</span>
               </button>
+            </div>
+          </div>
+
+          <!-- Keyboard Instructions & Polite Live Status Region -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2">
+            <p id="knowledge-graph-description">
+              Keyboard shortcuts when graph is focused: <span class="font-mono text-slate-300">Arrow keys</span> pan, <span class="font-mono text-slate-300">+ / -</span> zoom, <span class="font-mono text-slate-300">0</span> reset view, <span class="font-mono text-slate-300">[ / ]</span> cycle nodes, <span class="font-mono text-slate-300">Enter / Space</span> inspect node. Full node data is available in the table below.
+            </p>
+            <div id="graph-live-status" role="status" aria-live="polite" aria-atomic="true" class="font-mono text-emerald-300 shrink-0">
+              Graph ready.
             </div>
           </div>
 
@@ -612,9 +642,16 @@
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <!-- Interactive Graph Canvas -->
             <div class="lg:col-span-2 relative bg-slate-950 rounded-xl border border-slate-800 h-[600px] overflow-hidden flex items-center justify-center">
-              <canvas id="knowledge-graph-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+              <canvas
+                id="knowledge-graph-canvas"
+                role="img"
+                tabindex="0"
+                aria-label="Interactive scientific knowledge graph"
+                aria-describedby="knowledge-graph-description"
+                class="w-full h-full cursor-grab active:cursor-grabbing focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-inset"
+              ></canvas>
               <div id="graph-loading-overlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center gap-2 text-slate-400 text-xs hidden">
-                <i data-lucide="loader" class="w-8 h-8 animate-spin text-emerald-400"></i>
+                <i data-lucide="loader" class="w-8 h-8 animate-spin text-emerald-400" aria-hidden="true"></i>
                 <span>Generating multi-tier graph topology...</span>
               </div>
               <!-- Legend Overlay -->
@@ -632,18 +669,47 @@
             <div class="bg-slate-950/80 rounded-xl border border-slate-800 p-4 flex flex-col h-[600px] overflow-y-auto space-y-3">
               <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                  <i data-lucide="info" class="w-4 h-4"></i>
+                  <i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i>
                   <span>Node Inspector</span>
                 </h4>
                 <span id="selected-node-type-badge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">Click a node</span>
               </div>
 
               <div id="node-inspector-content" class="text-xs text-slate-300 space-y-3 flex-1 flex flex-col justify-center text-center">
-                <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto text-slate-600"></i>
-                <p class="text-slate-500">Click any node in the graph (paper, cluster, gap, or hypothesis) to inspect its full metadata, citations, and mathematical rationale.</p>
+                <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto text-slate-600" aria-hidden="true"></i>
+                <p class="text-slate-500">Click any node in the graph, use keyboard shortcuts, or select Inspect in the table below to view its full metadata, citations, and mathematical rationale.</p>
               </div>
             </div>
           </div>
+
+          <!-- Synchronized Semantic Knowledge Graph Table -->
+          <details open id="knowledge-graph-table-disclosure" class="bg-slate-950/80 rounded-xl border border-slate-800 overflow-hidden">
+            <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-200 bg-slate-900/80 hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+              <span class="flex items-center gap-2">
+                <i data-lucide="table-2" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i>
+                <span>Accessible Graph Node &amp; Relationship Table</span>
+              </span>
+              <span id="graph-table-count" class="text-[11px] font-mono font-normal text-slate-400">0 nodes</span>
+            </summary>
+            <div class="max-h-[360px] overflow-y-auto overflow-x-auto border-t border-slate-800">
+              <table id="knowledge-graph-table" class="w-full text-left border-collapse text-xs">
+                <caption class="sr-only">Synchronized table of knowledge graph nodes, types, connected neighbors, and inspect actions</caption>
+                <thead class="sticky top-0 bg-slate-900/95 text-slate-400 uppercase text-[10px] font-mono tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th scope="col" class="px-4 py-2.5">Type</th>
+                    <th scope="col" class="px-4 py-2.5">Node</th>
+                    <th scope="col" class="px-4 py-2.5">Connected Neighbors</th>
+                    <th scope="col" class="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="knowledge-graph-table-body" class="divide-y divide-slate-800/80 text-slate-300">
+                  <tr>
+                    <td colspan="4" class="px-4 py-6 text-center text-slate-500">No graph nodes loaded yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
 
         </div>
       </div>
