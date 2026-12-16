@@ -232,7 +232,7 @@ async function handleStartResearch(e) {
 
   const dot = document.getElementById('status-dot');
   const text = document.getElementById('status-text');
-  dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+  dot.className = 'w-2 h-2 rounded-full bg-cyan-400 ring-2 ring-cyan-400/40';
   text.innerText = 'Agents Researching...';
 
   try {
@@ -399,7 +399,7 @@ function updatePipelineStage(stage) {
     text.innerText = 'Stopped';
     resetExecutionUI();
   } else if (stage === 'paused_for_steering') {
-    dot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-pulse';
+    dot.className = 'w-2 h-2 rounded-full bg-indigo-400 ring-2 ring-indigo-400/40';
     text.innerText = 'Paused (Awaiting Input)';
     openSteerModal();
   }
@@ -412,11 +412,11 @@ function renderAgentRoster(agents) {
   const agentList = (agents && agents.length > 0) ? agents : DEFAULT_AGENT_ROSTER;
 
   const statusBadges = {
-    'ACTIVE': '<span class="px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 text-[9px] font-mono font-bold animate-pulse">● ACTIVE</span>',
-    'SEARCHING': '<span class="px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-700 text-[9px] font-mono font-bold animate-pulse">🔍 SEARCHING</span>',
-    'READING_FULL_TEXT': '<span class="px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-700 text-[9px] font-mono font-bold animate-pulse">📖 READING</span>',
-    'DEBATING': '<span class="px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700 text-[9px] font-mono font-bold animate-pulse">⚔️ DEBATING</span>',
-    'SYNTHESIZING': '<span class="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-mono font-bold animate-pulse">⚡ SYNTHESIZING</span>',
+    'ACTIVE': '<span class="px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-200 border border-cyan-500/80 text-[9px] font-mono font-bold">● ACTIVE</span>',
+    'SEARCHING': '<span class="px-2 py-0.5 rounded-full bg-sky-950 text-sky-200 border border-sky-500/80 text-[9px] font-mono font-bold">🔍 SEARCHING</span>',
+    'READING_FULL_TEXT': '<span class="px-2 py-0.5 rounded-full bg-blue-950 text-blue-200 border border-blue-500/80 text-[9px] font-mono font-bold">📖 READING</span>',
+    'DEBATING': '<span class="px-2 py-0.5 rounded-full bg-amber-950 text-amber-200 border border-amber-500/80 text-[9px] font-mono font-bold">⚔️ DEBATING</span>',
+    'SYNTHESIZING': '<span class="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-200 border border-emerald-500/80 text-[9px] font-mono font-bold">⚡ SYNTHESIZING</span>',
     'IDLE': '<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[9px] font-mono">IDLE</span>'
   };
 
@@ -1338,7 +1338,7 @@ function renderSectorMatrixResults(data, targetContainerId) {
             <p class="text-xs text-slate-300 mt-1">${escapeHtml(data.executive_methodology_landscape)}</p>
           </div>
           <button onclick="inspectTraceFor('LiteratureAgent', 'LLM_STRUCTURED_CALL')" class="px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-teal-500/40 text-teal-300 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400 animate-pulse"></i>
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-teal-400"></i>
             <span>Inspect Agent Prompt & API Call</span>
           </button>
         </div>
@@ -2212,8 +2212,19 @@ let isDraggingCanvas = false;
 let isDraggingNode = false;
 let dragNode = null;
 let lastMousePos = { x: 0, y: 0 };
-let graphAnimFrame = null;
 let graphCanvasInitialized = false;
+
+function resizeKnowledgeGraphCanvas() {
+  const canvas = document.getElementById('knowledge-graph-canvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
 function initKnowledgeGraphCanvas() {
   if (graphCanvasInitialized) return;
@@ -2221,15 +2232,11 @@ function initKnowledgeGraphCanvas() {
   if (!canvas) return;
 
   const resize = () => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+    resizeKnowledgeGraphCanvas();
+    drawGraphFrame();
   };
   window.addEventListener('resize', resize);
-  resize();
+  resizeKnowledgeGraphCanvas();
 
   canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -2246,6 +2253,7 @@ function initKnowledgeGraphCanvas() {
       dragNode = clicked;
       isDraggingNode = true;
       inspectGraphNode(clicked);
+      drawGraphFrame();
     } else {
       isDraggingCanvas = true;
       lastMousePos = { x: e.clientX, y: e.clientY };
@@ -2260,18 +2268,24 @@ function initKnowledgeGraphCanvas() {
     if (isDraggingNode && dragNode) {
       dragNode.x = mouseX;
       dragNode.y = mouseY;
+      drawGraphFrame();
     } else if (isDraggingCanvas) {
       const dx = e.clientX - lastMousePos.x;
       const dy = e.clientY - lastMousePos.y;
       graphCamera.x += dx;
       graphCamera.y += dy;
       lastMousePos = { x: e.clientX, y: e.clientY };
+      drawGraphFrame();
     } else {
-      hoveredGraphNode = graphData.nodes.find(n => {
+      const nextHovered = graphData.nodes.find(n => {
         const dist = Math.hypot(n.x - mouseX, n.y - mouseY);
         return dist <= (n.radius || 15);
-      });
-      canvas.style.cursor = hoveredGraphNode ? 'pointer' : 'grab';
+      }) || null;
+      if (nextHovered !== hoveredGraphNode) {
+        hoveredGraphNode = nextHovered;
+        canvas.style.cursor = hoveredGraphNode ? 'pointer' : 'grab';
+        drawGraphFrame();
+      }
     }
   });
 
@@ -2286,6 +2300,7 @@ function initKnowledgeGraphCanvas() {
     const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
     const newZoom = Math.min(Math.max(graphCamera.zoom * zoomFactor, 0.3), 3.0);
     graphCamera.zoom = newZoom;
+    drawGraphFrame();
   });
 
   graphCanvasInitialized = true;
@@ -2293,6 +2308,7 @@ function initKnowledgeGraphCanvas() {
 
 async function fetchAndRenderKnowledgeGraph() {
   initKnowledgeGraphCanvas();
+  resizeKnowledgeGraphCanvas();
   const overlay = document.getElementById('graph-loading-overlay');
   if (overlay) overlay.classList.remove('hidden');
 
@@ -2318,7 +2334,7 @@ async function fetchAndRenderKnowledgeGraph() {
   const statsEl = document.getElementById('graph-stats-label');
   if (statsEl) statsEl.innerText = `${graphData.nodes.length} Nodes • ${graphData.links.length} Grounding Links`;
 
-  startGraphRenderLoop();
+  drawGraphFrame();
 }
 
 function buildDefaultPreviewGraph() {
@@ -2469,114 +2485,110 @@ function layoutGraphNodes() {
   });
 }
 
-function startGraphRenderLoop() {
-  if (graphAnimFrame) cancelAnimationFrame(graphAnimFrame);
-
+function drawGraphFrame() {
   const canvas = document.getElementById('knowledge-graph-canvas');
   if (!canvas) return;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return;
+
   const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
 
-  function render() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.translate(graphCamera.x, graphCamera.y);
+  ctx.scale(graphCamera.zoom, graphCamera.zoom);
 
-    ctx.save();
-    ctx.translate(graphCamera.x, graphCamera.y);
-    ctx.scale(graphCamera.zoom, graphCamera.zoom);
+  const nodeMap = {};
+  graphData.nodes.forEach(n => { nodeMap[n.id] = n; });
 
-    const nodeMap = {};
-    graphData.nodes.forEach(n => { nodeMap[n.id] = n; });
+  graphData.links.forEach(link => {
+    const src = nodeMap[link.source];
+    const tgt = nodeMap[link.target];
+    if (!src || !tgt) return;
 
-    graphData.links.forEach(link => {
-      const src = nodeMap[link.source];
-      const tgt = nodeMap[link.target];
-      if (!src || !tgt) return;
+    ctx.beginPath();
+    ctx.moveTo(src.x, src.y);
+    ctx.lineTo(tgt.x, tgt.y);
 
+    let strokeColor = 'rgba(51, 65, 85, 0.35)';
+    let lineWidth = 1;
+
+    if (src.type === 'goal' || tgt.type === 'goal') {
+      strokeColor = 'rgba(6, 182, 212, 0.4)';
+      lineWidth = 2;
+    } else if (tgt.type === 'champion' || src.type === 'champion') {
+      strokeColor = 'rgba(16, 185, 129, 0.6)';
+      lineWidth = 2.5;
+    } else if (tgt.type === 'hypothesis' || src.type === 'hypothesis') {
+      strokeColor = 'rgba(168, 85, 247, 0.35)';
+      lineWidth = 1.5;
+    }
+
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  });
+
+  graphData.nodes.forEach(n => {
+    const isSelected = selectedGraphNode && selectedGraphNode.id === n.id;
+    const isHovered = hoveredGraphNode && hoveredGraphNode.id === n.id;
+
+    let fillColor = '#0284c7';
+    let strokeColor = '#38bdf8';
+
+    if (n.type === 'goal') {
+      fillColor = '#db2777';
+      strokeColor = '#f472b6';
+    } else if (n.type === 'cluster') {
+      fillColor = '#0891b2';
+      strokeColor = '#22d3ee';
+    } else if (n.type === 'gap') {
+      fillColor = '#e11d48';
+      strokeColor = '#fb7185';
+    } else if (n.type === 'hypothesis') {
+      fillColor = '#9333ea';
+      strokeColor = '#c084fc';
+    } else if (n.type === 'champion') {
+      fillColor = '#059669';
+      strokeColor = '#34d399';
+    }
+
+    if (isSelected || isHovered) {
       ctx.beginPath();
-      ctx.moveTo(src.x, src.y);
-      ctx.lineTo(tgt.x, tgt.y);
-
-      let strokeColor = 'rgba(51, 65, 85, 0.35)';
-      let lineWidth = 1;
-
-      if (src.type === 'goal' || tgt.type === 'goal') {
-        strokeColor = 'rgba(6, 182, 212, 0.4)';
-        lineWidth = 2;
-      } else if (tgt.type === 'champion' || src.type === 'champion') {
-        strokeColor = 'rgba(16, 185, 129, 0.6)';
-        lineWidth = 2.5;
-      } else if (tgt.type === 'hypothesis' || src.type === 'hypothesis') {
-        strokeColor = 'rgba(168, 85, 247, 0.35)';
-        lineWidth = 1.5;
-      }
-
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-    });
-
-    graphData.nodes.forEach(n => {
-      const isSelected = selectedGraphNode && selectedGraphNode.id === n.id;
-      const isHovered = hoveredGraphNode && hoveredGraphNode.id === n.id;
-
-      let fillColor = '#0284c7';
-      let strokeColor = '#38bdf8';
-
-      if (n.type === 'goal') {
-        fillColor = '#db2777';
-        strokeColor = '#f472b6';
-      } else if (n.type === 'cluster') {
-        fillColor = '#0891b2';
-        strokeColor = '#22d3ee';
-      } else if (n.type === 'gap') {
-        fillColor = '#e11d48';
-        strokeColor = '#fb7185';
-      } else if (n.type === 'hypothesis') {
-        fillColor = '#9333ea';
-        strokeColor = '#c084fc';
-      } else if (n.type === 'champion') {
-        fillColor = '#059669';
-        strokeColor = '#34d399';
-      }
-
-      if (isSelected || isHovered) {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.radius + 6, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(6, 182, 212, 0.35)';
-        ctx.fill();
-      }
-
-      ctx.beginPath();
-      ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-      ctx.fillStyle = fillColor;
+      ctx.arc(n.x, n.y, n.radius + 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(6, 182, 212, 0.35)';
       ctx.fill();
-      ctx.lineWidth = isSelected ? 3 : 1.5;
-      ctx.strokeStyle = strokeColor;
-      ctx.stroke();
+    }
 
-      if (n.type !== 'paper' || isHovered || isSelected) {
-        ctx.font = isSelected ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        ctx.textAlign = 'center';
-        ctx.fillText(n.label.length > 24 ? n.label.slice(0, 22) + '...' : n.label, n.x, n.y + n.radius + 13);
-      }
-    });
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.lineWidth = isSelected ? 3 : 1.5;
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
 
-    ctx.restore();
-    graphAnimFrame = requestAnimationFrame(render);
-  }
+    if (n.type !== 'paper' || isHovered || isSelected) {
+      ctx.font = isSelected ? 'bold 11px Inter, sans-serif' : '10px Inter, sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.label.length > 24 ? n.label.slice(0, 22) + '...' : n.label, n.x, n.y + n.radius + 13);
+    }
+  });
 
-  render();
+  ctx.restore();
 }
 
 function resetGraphZoom() {
   graphCamera = { x: 0, y: 0, zoom: 1 };
   layoutGraphNodes();
+  drawGraphFrame();
 }
 
 function renderKnowledgeGraph() {
   layoutGraphNodes();
+  drawGraphFrame();
 }
 
 function inspectGraphNode(node) {
