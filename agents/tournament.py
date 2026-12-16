@@ -1,7 +1,7 @@
 import math
 import random
 import uuid
-from typing import List, Dict, Tuple
+from typing import Any, List, Dict, Optional, Tuple
 from core.schemas import Hypothesis, HypothesisCritique, TournamentMatch, ResearchGoal
 from core.llm import llm_client
 from core.config import settings
